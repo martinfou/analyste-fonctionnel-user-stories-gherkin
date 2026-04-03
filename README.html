@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ne laissez plus aucun critère au hasard — User stories et Gherkin pour API</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Mono:ital,wght@0,400;0,500&display=swap" rel="stylesheet">
+  <style>
+    /*
+      Ton visuel : institution financière coopérative (inspiration « caisse » québécoise) —
+      vert profond, blanc de lecture, sans serif sobre. OKLCH, neutres légèrement chauds.
+      Document pédagogique : pas une charte officielle ni une identité de marque déposée.
+    */
+    :root {
+      --hue-brand: 158;
+      --hue-warm: 88;
+      --font-display: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+      --font-body: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+      --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+      --bg: oklch(98% 0.004 var(--hue-warm));
+      --bg-elevated: oklch(100% 0.002 var(--hue-brand));
+      --ink: oklch(24% 0.035 var(--hue-brand));
+      --ink-muted: oklch(40% 0.04 var(--hue-brand));
+      --ink-strong: oklch(28% 0.09 var(--hue-brand));
+
+      --accent: oklch(48% 0.13 var(--hue-brand));
+      --accent-hover: oklch(40% 0.11 var(--hue-brand));
+      --accent-soft: oklch(95% 0.035 var(--hue-brand));
+      --accent-border: oklch(88% 0.05 var(--hue-brand));
+      --border: oklch(90% 0.012 var(--hue-brand));
+
+      --radius: 6px;
+      --rhythm: 1.5rem;
+
+      --hero-fg: oklch(99.5% 0.005 var(--hue-brand));
+      --hero-fg-dim: oklch(92% 0.02 var(--hue-brand));
+      --hero-edge: oklch(72% 0.19 152);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-body);
+      font-size: 1rem;
+      line-height: 1.6;
+      color: var(--ink);
+      background: var(--bg);
+      -webkit-font-smoothing: antialiased;
+      font-kerning: normal;
+    }
+
+    .hero {
+      background: linear-gradient(
+        168deg,
+        oklch(22% 0.055 160) 0%,
+        oklch(28% 0.075 158) 38%,
+        oklch(34% 0.09 156) 100%
+      );
+      color: var(--hero-fg);
+      padding: calc(var(--rhythm) * 2.25) 1.5rem calc(var(--rhythm) * 2.5);
+      position: relative;
+      overflow: hidden;
+      border-bottom: 4px solid var(--hero-edge);
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, oklch(100% 0.03 155 / 0.06) 0%, transparent 45%);
+      pointer-events: none;
+    }
+
+    /* Hero centré dans la bande verte (indépendant de la grille du corps) */
+    .hero-inner {
+      max-width: min(48rem, calc(100% - 2rem));
+      margin: 0 auto;
+      position: relative;
+      z-index: 1;
+      text-align: center;
+    }
+
+    .hero h1 {
+      text-wrap: balance;
+      font-family: var(--font-display);
+      font-weight: 600;
+      letter-spacing: -0.025em;
+      margin-bottom: 0.4rem;
+    }
+
+    .hero-subtitle {
+      margin: 0 auto 1.35rem;
+      font-size: 1.125rem;
+      font-weight: 500;
+      font-style: italic;
+      color: var(--hero-fg-dim);
+      max-width: 34em;
+      line-height: 1.45;
+      text-wrap: pretty;
+    }
+
+    .hero-badge {
+      display: inline-block;
+      font-family: var(--font-body);
+      font-size: 0.6875rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--hero-fg-dim);
+      border: 1px solid oklch(100% 0.02 155 / 0.4);
+      padding: 0.35rem 0.7rem;
+      border-radius: 4px;
+      margin-bottom: var(--rhythm);
+    }
+
+    h1 {
+      font-family: var(--font-display);
+      font-size: clamp(1.75rem, 4vw, 2.35rem);
+      font-weight: 600;
+      line-height: 1.2;
+      margin: 0 0 var(--rhythm);
+      letter-spacing: -0.025em;
+    }
+
+    .hero-lead {
+      margin: 0 auto var(--rhythm);
+      font-size: 1.0625rem;
+      line-height: 1.68;
+      color: var(--hero-fg-dim);
+      max-width: 38em;
+      text-align: center;
+      text-wrap: pretty;
+    }
+
+    .hero-lead strong {
+      color: var(--hero-fg);
+      font-weight: 700;
+    }
+
+    .hero-prose {
+      max-width: 38em;
+      margin: 0 auto var(--rhythm);
+      text-wrap: pretty;
+    }
+
+    .hero-kicker {
+      margin: 0 0 0.75rem;
+      font-family: var(--font-body);
+      font-size: 1.125rem;
+      line-height: 1.58;
+      font-weight: 500;
+      color: var(--hero-fg);
+      text-wrap: pretty;
+    }
+
+    .hero-benefits {
+      margin-top: 0.25rem;
+      text-align: left;
+      max-width: 36em;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    .hero-benefits p {
+      margin: 0 0 0.85rem;
+      font-size: 1.0625rem;
+      line-height: 1.58;
+      color: var(--hero-fg-dim);
+    }
+
+    .hero-benefits p:last-child {
+      margin-bottom: 0;
+    }
+
+    .hero-benefits strong {
+      color: var(--hero-fg);
+    }
+
+    .hero-prose code {
+      font-size: 0.92em;
+      font-weight: 500;
+      background: oklch(100% 0.02 155 / 0.14);
+      border: 1px solid oklch(100% 0.02 155 / 0.28);
+      color: var(--hero-fg);
+      padding: 0.12em 0.38em;
+      border-radius: 3px;
+    }
+
+    .hero-kicker strong {
+      color: var(--hero-fg);
+      font-weight: 700;
+    }
+
+    .hero-cta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-top: 0.25rem;
+      justify-content: center;
+    }
+
+    .hero-cta a {
+      display: inline-block;
+      font-size: 0.9375rem;
+      font-weight: 600;
+      text-decoration: none;
+      padding: 0.55rem 1.15rem;
+      border-radius: 4px;
+      border: 2px solid oklch(100% 0.02 155 / 0.92);
+      color: var(--ink-strong);
+      background: var(--hero-fg);
+      transition: background 0.18s ease, border-color 0.18s ease;
+    }
+
+    .hero-cta a:hover,
+    .hero-cta a:focus-visible {
+      background: var(--accent-soft);
+      border-color: var(--hero-fg);
+      outline: none;
+    }
+
+    .hero-cta a:focus-visible {
+      box-shadow: 0 0 0 3px oklch(100% 0.05 155 / 0.45);
+    }
+
+    .hero-cta a.secondary {
+      background: oklch(100% 0.03 155 / 0.08);
+      color: var(--hero-fg);
+      border-color: oklch(100% 0.04 155 / 0.45);
+    }
+
+    .hero-cta a.secondary:hover,
+    .hero-cta a.secondary:focus-visible {
+      background: oklch(100% 0.03 155 / 0.16);
+      border-color: oklch(100% 0.02 155 / 0.75);
+    }
+
+    /* Doc : TOC sticky + colonne de lecture max ~52rem (évite lignes trop longues) */
+    .layout-doc {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1.5rem;
+      max-width: min(1180px, calc(100% - 2rem));
+      margin: 0 auto;
+      padding: calc(var(--rhythm) * 1.75) 1rem 4rem;
+      position: relative;
+      z-index: 2;
+    }
+
+    @media (min-width: 960px) {
+      .layout-doc {
+        grid-template-columns: 240px minmax(0, 52rem);
+        gap: 2.5rem;
+        align-items: start;
+        justify-content: center;
+      }
+    }
+
+    .layout-doc__aside {
+      min-width: 0;
+    }
+
+    @media (min-width: 960px) {
+      .layout-doc__aside {
+        position: sticky;
+        top: 1rem;
+        align-self: start;
+      }
+    }
+
+    .sidebar-nav {
+      background: var(--bg-elevated);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      padding: 1.25rem 1.25rem 1.15rem;
+    }
+
+    .sidebar-nav__lede {
+      margin: 0 0 0.85rem;
+      font-size: 0.875rem;
+      line-height: 1.45;
+      color: var(--ink-muted);
+    }
+
+    .sidebar-nav h2 {
+      margin: 0 0 0.65rem;
+      font-size: 0.8125rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .sidebar-nav .toc {
+      grid-template-columns: 1fr;
+    }
+
+    .sidebar-nav .toc a {
+      font-size: 0.9375rem;
+    }
+
+    .layout-doc__main {
+      min-width: 0;
+    }
+
+    /* Sections : rythme vertical + filet, pas de carte empilée */
+    .doc-section {
+      scroll-margin-top: 1.25rem;
+      padding: calc(var(--rhythm) * 1.65) 0;
+      border-bottom: 1px solid var(--border);
+      background: transparent;
+    }
+
+    .doc-section:last-of-type {
+      border-bottom: none;
+      padding-bottom: calc(var(--rhythm) * 1.25);
+    }
+
+    /* Prose : mesure ~65ch ; tableaux, fiches et blocs code en pleine largeur de colonne */
+    .doc-section > h2 {
+      max-width: none;
+    }
+
+    .doc-section > p:not(.one-liner),
+    .doc-section > ul,
+    .doc-section > ol:not(.toc),
+    .doc-section > .workflow-phase,
+    .doc-section > .workflow-step,
+    .doc-section > h3 {
+      max-width: 65ch;
+    }
+
+    .doc-section > .table-wrap,
+    .doc-section > .steps-copilot,
+    .doc-section > pre,
+    .doc-section > .one-liner,
+    .doc-section > .note {
+      max-width: none;
+    }
+
+    h2 {
+      font-family: var(--font-display);
+      font-size: 1.3125rem;
+      font-weight: 600;
+      color: var(--ink-strong);
+      margin: calc(var(--rhythm) * 1.15) 0 0.75rem;
+      letter-spacing: -0.02em;
+      padding-bottom: 0.45rem;
+      border-bottom: 2px solid var(--accent-soft);
+    }
+
+    .doc-section > h2:first-child {
+      margin-top: 0;
+    }
+
+    h3 {
+      font-family: var(--font-body);
+      font-size: 1.0625rem;
+      font-weight: 600;
+      color: var(--ink);
+      margin: var(--rhythm) 0 0.5rem;
+      letter-spacing: -0.015em;
+    }
+
+    p {
+      margin: 0 0 1rem;
+      color: var(--ink-muted);
+    }
+
+    p:last-child {
+      margin-bottom: 0;
+    }
+
+    ul, ol {
+      margin: 0 0 1rem;
+      padding-left: 1.25rem;
+      color: var(--ink-muted);
+    }
+
+    li {
+      margin-bottom: 0.35rem;
+    }
+
+    li strong {
+      color: var(--ink);
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      margin: 1rem 0 1.25rem;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9375rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 0.65rem 0.85rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+      font-size: 0.8125rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    tr:nth-child(even) td {
+      background: oklch(97.5% 0.022 var(--hue-brand));
+    }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.86em;
+      font-variant-ligatures: none;
+      background: oklch(95% 0.025 var(--hue-brand));
+      padding: 0.14em 0.42em;
+      border-radius: 4px;
+      color: var(--ink-strong);
+      border: 1px solid oklch(90% 0.03 var(--hue-brand));
+    }
+
+    th code, td code {
+      white-space: nowrap;
+    }
+
+    .note {
+      font-size: 0.9375rem;
+      padding: 0.85rem 1rem;
+      background: var(--accent-soft);
+      border-left: 4px solid var(--accent);
+      border-radius: 0 var(--radius) var(--radius) 0;
+      margin: 1rem 0;
+      color: var(--ink-muted);
+    }
+
+    .note strong {
+      color: var(--ink-strong);
+    }
+
+    .toc {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 0.5rem;
+    }
+
+    @media (min-width: 520px) {
+      .toc {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .toc a {
+      color: var(--accent);
+      font-weight: 600;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: baseline;
+      gap: 0.35rem;
+      transition: color 0.15s ease;
+    }
+
+    .toc a:hover,
+    .toc a:focus-visible {
+      color: var(--accent-hover);
+      text-decoration: underline;
+      outline: none;
+    }
+
+    .toc a::before {
+      content: "→";
+      font-weight: 400;
+      opacity: 0.75;
+    }
+
+    .limites-list {
+      margin: 0;
+      padding-left: 1.2rem;
+      color: var(--ink-muted);
+    }
+
+    .limites-list li {
+      margin-bottom: 0.5rem;
+    }
+
+    /* Blocs techniques : même logique de bordure, pleine largeur de colonne */
+    pre.consigne {
+      font-family: var(--font-mono);
+      font-size: 0.8125rem;
+      line-height: 1.58;
+      font-variant-ligatures: none;
+      margin: 1rem 0;
+      padding: var(--rhythm) 1.15rem;
+      background: oklch(97% 0.02 var(--hue-brand));
+      color: var(--ink-strong);
+      border-radius: var(--radius);
+      border: 1px solid var(--accent-border);
+      border-left: 3px solid var(--accent);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .one-liner {
+      font-family: var(--font-mono);
+      font-size: 0.875rem;
+      font-variant-ligatures: none;
+      background: oklch(96% 0.022 var(--hue-brand));
+      padding: 0.75rem 0.9rem;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      color: var(--ink-strong);
+      margin: 0.75rem 0 0;
+    }
+
+    footer {
+      text-align: center;
+      padding: calc(var(--rhythm) * 1.75) 1.5rem;
+      font-size: 0.875rem;
+      line-height: 1.55;
+      color: var(--ink-muted);
+      border-top: 1px solid var(--border);
+      background: oklch(98% 0.008 var(--hue-brand));
+    }
+
+    main a:not(.hero-cta a) {
+      color: var(--accent);
+      font-weight: 600;
+      text-underline-offset: 0.12em;
+      transition: color 0.15s ease;
+    }
+
+    main a:not(.hero-cta a):hover,
+    main a:not(.hero-cta a):focus-visible {
+      color: var(--accent-hover);
+    }
+
+    main a:not(.hero-cta a):focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+      border-radius: 2px;
+    }
+
+    @media (max-width: 540px) {
+      .doc-section {
+        padding: var(--rhythm) 0;
+      }
+
+      .doc-section > p:not(.one-liner),
+      .doc-section > ul,
+      .doc-section > ol:not(.toc),
+      .doc-section > .workflow-phase,
+      .doc-section > .workflow-step,
+      .doc-section > h3 {
+        max-width: none;
+      }
+
+      th, td {
+        font-size: 0.8125rem;
+        padding: 0.5rem 0.6rem;
+      }
+    }
+
+    /* Fiches d’étapes Copilot — une colonne, ordre 1 → 2 → 3 */
+    .steps-copilot {
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+      margin: 1.25rem 0 0;
+    }
+
+    .step-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--bg-elevated);
+      overflow: hidden;
+    }
+
+    .step-card__header {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.85rem;
+      padding: 1rem 1.15rem 1.05rem;
+      background: var(--bg-elevated);
+      border-bottom: 1px solid var(--border);
+    }
+
+    /* Numéro : ligne typographique + séparateur, sans pastille */
+    .step-num {
+      flex-shrink: 0;
+      width: 2.125rem;
+      font-weight: 700;
+      font-size: 1.375rem;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.03em;
+      line-height: 1;
+      color: var(--ink-strong);
+      opacity: 0.42;
+      text-align: right;
+      padding: 0.15rem 0.85rem 0 0;
+      border-right: 2px solid var(--accent-border);
+      margin-right: 0.1rem;
+    }
+
+    .step-card__title {
+      margin: 0;
+      font-size: 1.0625rem;
+      font-weight: 700;
+      color: var(--ink-strong);
+      letter-spacing: -0.02em;
+    }
+
+    .step-card__persona {
+      margin: 0.4rem 0 0;
+      font-size: 0.8125rem;
+      line-height: 1.45;
+      color: var(--ink-muted);
+      word-break: break-word;
+    }
+
+    .step-card__persona code {
+      font-size: 0.78rem;
+    }
+
+    .step-fields {
+      margin: 0;
+      padding: 0.15rem 0 0;
+    }
+
+    .step-field {
+      padding: 0.95rem 1.15rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .step-field:last-child {
+      border-bottom: none;
+      padding-bottom: 1.05rem;
+    }
+
+    .step-field dt {
+      margin: 0 0 0.35rem;
+      font-size: 0.6875rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+    }
+
+    .step-field dd {
+      margin: 0;
+      font-size: 0.9375rem;
+      line-height: 1.55;
+      color: var(--ink-muted);
+    }
+
+    .step-field--out dd {
+      color: var(--ink);
+    }
+
+    .step-field--file {
+      background: oklch(96.5% 0.028 var(--hue-brand));
+    }
+
+    .step-field--file dd code {
+      font-size: 0.84rem;
+      font-weight: 500;
+      color: var(--ink-strong);
+    }
+
+    /* Blocs workflow (phases + étapes) */
+    .workflow-phase {
+      margin: 1.75rem 0 0.65rem;
+      font-size: 0.6875rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--accent);
+    }
+
+    .workflow-phase:first-of-type {
+      margin-top: 0.5rem;
+    }
+
+    .workflow-step {
+      margin: 0 0 1.35rem;
+      padding: 0 0 0 1rem;
+      border-left: 3px solid var(--accent-border);
+    }
+
+    .workflow-step h3 {
+      margin-top: 0;
+      font-size: 1.0625rem;
+      color: var(--ink-strong);
+    }
+
+    .workflow-step p {
+      margin-bottom: 0.5rem;
+    }
+
+    .workflow-step p:last-child {
+      margin-bottom: 0;
+    }
+
+    .patterns-list {
+      margin: 0;
+      padding-left: 1.2rem;
+      color: var(--ink-muted);
+    }
+
+    .patterns-list li {
+      margin-bottom: 0.65rem;
+    }
+
+    .patterns-list strong {
+      color: var(--ink);
+    }
+
+    .patterns-list__item--mandates {
+      margin-bottom: 1rem;
+    }
+
+    .patterns-list__item--mandates > p {
+      max-width: 65ch;
+      margin-bottom: 0.65rem;
+      color: var(--ink-muted);
+    }
+
+    .patterns-list__item--mandates > p:last-child {
+      margin-bottom: 0;
+    }
+
+    .patterns-list__item--mandates .patterns-list__mandate-title {
+      margin-bottom: 0.45rem;
+      color: var(--ink);
+    }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="hero-inner">
+      <span class="hero-badge">Kit méthodologique</span>
+      <h1>Ne laissez plus aucun critère au hasard</h1>
+      <p class="hero-subtitle">l’analyse API, version augmentée.</p>
+      <div class="hero-prose">
+        <p class="hero-kicker">
+          Transformez vos specs en <strong>User Stories</strong> exhaustives sans jamais perdre le fil. Ce kit méthodologique agit comme un <strong>filet de sécurité</strong> pour les analystes fonctionnels : il structure votre pensée pour s’assurer que chaque endpoint, chaque consommateur et chaque règle de gestion est <strong>capturé, documenté et testé</strong>.
+        </p>
+        <div class="hero-benefits">
+          <p><strong>Zéro angle mort :</strong> La cartographie initiale force l’identification systématique de l’écosystème avant de rédiger la moindre ligne.</p>
+          <p><strong>Rédaction assistée, pas automatisée :</strong> Le workflow vous guide cycle par cycle, vous posant les bonnes questions pour débusquer les non-dits de la documentation technique.</p>
+        </div>
+      </div>
+      <p class="hero-lead">
+        <strong>L’intention :</strong> Ne plus jamais entendre «&nbsp;On n’avait pas prévu ce cas-là&nbsp;» en pleine démo.
+      </p>
+      <div class="hero-cta" role="navigation" aria-label="Liens utiles">
+        <a href="#workflow">Le workflow</a>
+        <a href="#consignes-ouverture" class="secondary">Consignes d’ouverture</a>
+        <a href="#limites" class="secondary">Attentes réalistes</a>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout-doc">
+    <aside class="layout-doc__aside">
+      <nav class="sidebar-nav" id="sommaire" aria-label="Navigation sur cette page">
+        <h2>Sur cette page</h2>
+        <p class="sidebar-nav__lede">Analystes fonctionnels, PM, delivery, partenaires.</p>
+        <ul class="toc">
+          <li><a href="#workflow">Le workflow</a></li>
+          <li><a href="#consignes-ouverture">Consignes d’ouverture (Copilot Web)</a></li>
+          <li><a href="#limites">Attentes réalistes</a></li>
+          <li><a href="#principes">Principes directeurs</a></li>
+          <li><a href="#equipe">Équipe (personas)</a></li>
+          <li><a href="#fichiers-et-etapes">Fiches entrées / sorties (Copilot Web)</a></li>
+        </ul>
+      </nav>
+    </aside>
+
+    <main class="layout-doc__main">
+    <section class="doc-section" id="workflow">
+      <h2>Le workflow</h2>
+      <p>Les <a href="#consignes-ouverture">consignes d’ouverture</a> (section suivante) sont à coller <strong>en tête de chaque message</strong> Copilot Web, avant le persona et vos sources.</p>
+      <p>Les étapes sont <strong>séquentielles</strong> : l’étape 2 consomme la sortie de l’étape 1 ; l’étape 3 fusionne contexte + stories.</p>
+
+      <p class="workflow-phase">Étape 1 — Fondations</p>
+      <div class="workflow-step">
+        <h3>Activer le spécialiste contexte API</h3>
+        <p>Copier les <a href="#consignes-ouverture">consignes d’ouverture</a>, puis le persona <code>01-…</code>, puis votre documentation API (et sources utiles).</p>
+        <p><strong>Livrable :</strong> enregistrer la réponse dans <code>artifacts/contexte-api-et-ecosysteme.txt</code>. Si seul un OpenAPI est fourni, le persona peut poser des questions courtes sur l’écosystème avant de livrer.</p>
+      </div>
+
+      <p class="workflow-phase">Étape 2 — Besoin métier</p>
+      <div class="workflow-step">
+        <h3>Activer l’expert user stories</h3>
+        <p>Même principe : consignes + persona <code>02-…</code> + contexte étape 1 collé dans le message.</p>
+        <p><strong>Boucle :</strong> pour chaque story, un cycle complet (but en propres mots → questions → bloc <code>US-XX</code>), puis <strong>demander</strong> si l’on enchaîne une autre story ou si l’on s’arrête — plusieurs stories dans le même fil sont possibles, <strong>une à la fois</strong> et avec accord à chaque étape. Concaténation dans <code>artifacts/user-stories.txt</code>.</p>
+      </div>
+
+      <p class="workflow-phase">Étape 3 — Scénarios testables</p>
+      <div class="workflow-step">
+        <h3>Activer l’expert Gherkin</h3>
+        <p>Consignes + persona <code>03-…</code> + contexte, puis user stories, dans le même fil ou message structuré.</p>
+        <p><strong>Livrable :</strong> <code>artifacts/recueil-scenarios-gherkin.txt</code> ou fichiers <code>.feature</code> — voir <a href="#fichiers-et-etapes">fiches détaillées</a>.</p>
+      </div>
+
+      <div class="note">
+        <strong>Rappel :</strong> le détail des champs entrée/sortie est dans <a href="#fichiers-et-etapes">Fiches entrées / sorties</a>.
+      </div>
+    </section>
+    <section class="doc-section" id="consignes-ouverture">
+      <h2>Consignes d’ouverture (Copilot Web)</h2>
+      <p>
+        Collez ce bloc <strong>en tout premier</strong> dans le même message que le fichier persona (avant votre doc API, votre contexte ou vos stories).
+        Cela fixe le mode de travail : le modèle doit <strong>exécuter</strong> le persona du début à la fin, pas le résumer ni sauter les règles obligatoires.
+        Le même contenu est disponible dans le dépôt : <code>artifacts/consignes-ouverture-copilot.txt</code> (à copier depuis l’éditeur si vous préférez).
+      </p>
+      <h3>Texte à copier-coller</h3>
+      <pre class="consigne">Adopte intégralement le rôle et les règles du document « persona » que je colle ci-dessous (après ce paragraphe).
+
+Lis ce persona du début à la fin, dans l’ordre, et applique toutes les sections pertinentes (y compris le tableau Copilot Web en tête de fichier, les sections Déroulement obligatoire / Context / Role / Instructions / Parameters / Examples, etc.).
+
+Ne résume pas le persona : exécute-le. Ne saute aucune étape obligatoire décrite dans le persona avant de produire le livrable attendu.
+
+Réponds en français pour le dialogue et le rédactionnel, sauf si le persona impose une autre langue pour une partie précise (ex. mots-clés Gherkin en anglais).
+
+Si le persona indique qu’il faut poser des questions avant de livrer (ex. écosystème à l’étape 1), respecte cet ordre : questions d’abord, livrable complet ensuite, comme décrit dans le fichier.
+
+Ne place jamais une invitation, une question ou un rappel conversationnel dans un bloc « Code » ou en triple backticks : ce texte doit être en paragraphe normal (ou omis), pour ne pas polluer le copier-coller du livrable.</pre>
+      <p><strong>Version une ligne</strong> (si le message est déjà très long) :</p>
+      <p class="one-liner">Exécute le persona collé ci-dessous du début à la fin, sans le résumer et sans sauter les étapes obligatoires ; réponds en français sauf exception indiquée dans le persona.</p>
+      <div class="note">
+        <strong>Étape 1 — rappel :</strong> avec seulement un OpenAPI, le persona&nbsp;01 peut devoir poser des questions sur l’écosystème avant le fichier <code>artifacts/contexte-api-et-ecosysteme.txt</code>. Les consignes ci-dessus renforcent ce comportement.
+      </div>
+    </section>
+    <section class="doc-section" id="limites">
+      <h2>Attentes réalistes</h2>
+      <p>Pour cadrer les attentes et sécuriser l’usage en entreprise — <strong>ce que ce kit n’est pas</strong> :</p>
+      <ul class="limites-list">
+        <li>ce n’est pas un <strong>générateur magique</strong> sans contexte métier ni sources fiables ;</li>
+        <li>ce n’est pas un <strong>framework de tests automatisés</strong> livré clé en main ;</li>
+        <li>ce n’est pas un <strong>substitut</strong> aux revues métier, sécurité ou conformité.</li>
+      </ul>
+    </section>
+    <section class="doc-section" id="principes">
+      <h2>Principes directeurs</h2>
+      <p>Ce qui rend le flux fiable et reproductible.</p>
+      <ol class="patterns-list">
+        <li><strong>Source de vérité d’abord :</strong> le contexte API (étape 1) alimente tout le reste — pas de stories « dans le vide ».</li>
+        <li><strong>Point de fusion :</strong> l’expert Gherkin ne démarre qu’avec contexte <em>et</em> user stories disponibles.</li>
+        <li class="patterns-list__item--mandates">
+          <p class="patterns-list__mandate-title"><strong>L’étanchéité au service de l’exhaustivité</strong></p>
+          <p>Pour ne rien oublier, le flux impose une <strong>séparation stricte des mandats</strong>. Chaque persona agit comme un <strong>garde-fou</strong> spécifique pour garantir la qualité finale&nbsp;:</p>
+          <p><strong>01 — Spécialiste contexte.</strong> L’ancrage technique. Il cartographie l’API et l’écosystème à partir des seuls faits documentés (<code>F-XX</code>). Sa mission est de verrouiller le <strong>«&nbsp;réel&nbsp;»</strong> pour éviter les suppositions risquées.</p>
+          <p><strong>02 — Expert user stories.</strong> Le garant de la valeur. Il cadre les besoins et les critères d’acceptation en français. En se concentrant sur le <strong>«&nbsp;quoi&nbsp;»</strong> et le <strong>«&nbsp;pourquoi&nbsp;»</strong>, il s’assure qu’aucune règle de gestion métier ne passe entre les mailles du filet.</p>
+          <p><strong>03 — Expert Gherkin.</strong> La validation par le test. Il transforme les livrables précédents en scénarios exécutables. Il ne réinvente rien&nbsp;: il vérifie la cohérence de la chaîne et traduit l’intention en comportement testable, sans polluer les stories d’origine.</p>
+        </li>
+        <li><strong>Copilot Web :</strong> pas d’accès au disque — copier-coller des prompts et des sources, enregistrer les réponses à la main dans <code>artifacts/</code>.</li>
+        <li><strong>Plusieurs stories, un livrable à la fois :</strong> à l’étape 2, la <strong>même conversation</strong> peut enchaîner <strong>plusieurs</strong> user stories : après chaque bloc, l’utilisateur <strong>décide</strong> s’il continue ou s’arrête (persona&nbsp;02). Chaque <strong>message livrable</strong> ne contient toutefois qu’<strong>une</strong> <code>US-XX</code> — pas de catalogue entier dans un seul copier-coller.</li>
+      </ol>
+    </section>
+    <section class="doc-section" id="equipe">
+      <h2>Équipe — trois personas</h2>
+      <p>Chaque persona est un fichier <code>.txt</code> sous <code>personas/</code> ; vous le collez dans Copilot Web après les <a href="#consignes-ouverture">consignes d’ouverture</a>.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Persona</th>
+              <th>Rôle dans ce flux</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>01-specialiste-contexte-api-et-ecosysteme.txt</code></td>
+              <td>Cartographier le <strong>contexte API</strong> et l’écosystème (faits <code>F-XX</code>, pas de roadmap).</td>
+            </tr>
+            <tr>
+              <td><code>02-expert-user-stories.txt</code></td>
+              <td>Rédiger les <strong>user stories</strong> et critères d’acceptation <strong>en français</strong>, sans Gherkin.</td>
+            </tr>
+            <tr>
+              <td><code>03-expert-gherkin.txt</code></td>
+              <td>Produire le <strong>Gherkin</strong> (mots-clés en anglais, étapes en français), syntaxe valide pour Cucumber.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <section class="doc-section" id="fichiers-et-etapes">
+      <h2>Copilot Web — entrées, sorties et noms de fichiers</h2>
+      <p>
+        <strong>Copilot Web</strong> (copilot.microsoft.com ou équivalent dans le navigateur) <strong>ne lit pas</strong> votre disque :
+        vous <strong>collez</strong> les textes dans la conversation et vous <strong>enregistrez</strong> la réponse du modèle dans des fichiers <code>.txt</code> locaux.
+        Les noms de fichiers ci-dessous sont <strong>canoniques</strong> (dossier <code>artifacts/</code>).
+      </p>
+      <div class="steps-copilot">
+        <article class="step-card" aria-labelledby="step-1-title">
+          <div class="step-card__header">
+            <span class="step-num" aria-hidden="true">1</span>
+            <div>
+              <h3 class="step-card__title" id="step-1-title">Contexte API et écosystème</h3>
+              <p class="step-card__persona">Persona : <code>personas/01-specialiste-contexte-api-et-ecosysteme.txt</code></p>
+            </div>
+          </div>
+          <dl class="step-fields">
+            <div class="step-field">
+              <dt>Entrées</dt>
+              <dd>Documentation API, pages Confluence, autres sources ; réponses dans le fil sur l’« état actuel ».</dd>
+            </div>
+            <div class="step-field step-field--out">
+              <dt>Sortie attendue</dt>
+              <dd>Description du <em>current state</em> avec faits <code>F-XX</code> — pas de prochaines étapes ni de roadmap.</dd>
+            </div>
+            <div class="step-field step-field--file">
+              <dt>Fichier livrable</dt>
+              <dd><code>artifacts/contexte-api-et-ecosysteme.txt</code></dd>
+            </div>
+          </dl>
+        </article>
+        <article class="step-card" aria-labelledby="step-2-title">
+          <div class="step-card__header">
+            <span class="step-num" aria-hidden="true">2</span>
+            <div>
+              <h3 class="step-card__title" id="step-2-title">User stories</h3>
+              <p class="step-card__persona">Persona : <code>personas/02-expert-user-stories.txt</code></p>
+            </div>
+          </div>
+          <dl class="step-fields">
+            <div class="step-field">
+              <dt>Entrées</dt>
+              <dd>Contexte de l’étape&nbsp;1 <strong>collé</strong> dans le message. <strong>Une <code>US-XX</code> par livrable</strong> : but en propres mots, questions / réponses, bloc à ajouter au fichier ; puis <strong>demander</strong> si une autre story suit — plusieurs cycles possibles dans le même fil si l’utilisateur confirme.</dd>
+            </div>
+            <div class="step-field step-field--out">
+              <dt>Sortie attendue</dt>
+              <dd>À chaque cycle : <strong>une</strong> user story et ses critères (français), <strong>sans Gherkin</strong> — les blocs s’accumulent dans le même fichier.</dd>
+            </div>
+            <div class="step-field step-field--file">
+              <dt>Fichier livrable</dt>
+              <dd><code>artifacts/user-stories.txt</code></dd>
+            </div>
+          </dl>
+        </article>
+        <article class="step-card" aria-labelledby="step-3-title">
+          <div class="step-card__header">
+            <span class="step-num" aria-hidden="true">3</span>
+            <div>
+              <h3 class="step-card__title" id="step-3-title">Scénarios Gherkin</h3>
+              <p class="step-card__persona">Persona : <code>personas/03-expert-gherkin.txt</code></p>
+            </div>
+          </div>
+          <dl class="step-fields">
+            <div class="step-field">
+              <dt>Entrées</dt>
+              <dd>Contexte <strong>puis</strong> user stories, collés dans le même message. Optionnel : quelques questions si quelque chose reste ambigu.</dd>
+            </div>
+            <div class="step-field step-field--out">
+              <dt>Sortie attendue</dt>
+              <dd>Gherkin <strong>syntaxiquement valide</strong> (fichier <code>.feature</code> ou cumul dans le recueil) ; mots-clés en anglais, texte des étapes en français ; <strong>un scénario par livrable</strong> recommandé.</dd>
+            </div>
+            <div class="step-field step-field--file">
+              <dt>Fichier livrable</dt>
+              <dd><code>artifacts/recueil-scenarios-gherkin.txt</code></dd>
+            </div>
+          </dl>
+        </article>
+      </div>
+      <div class="note">
+        <strong>Convention :</strong> texte brut (<code>.txt</code>), <strong>kebab-case</strong>, sans espaces.
+        Ne pas renommer les fichiers d’étapes 1–3 ni <code>consignes-ouverture-copilot.txt</code> sans mettre à jour les personas et ce <code>README.html</code>.
+      </div>
+    </section>
+    </main>
+  </div>
+
+  <footer>
+    <p>Kit méthodologique — user stories et Gherkin (API) · <code>README.html</code></p>
+  </footer>
+</body>
+</html>

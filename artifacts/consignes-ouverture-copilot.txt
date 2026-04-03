@@ -1,0 +1,25 @@
+# Consignes d'ouverture — Copilot Web
+# Coller ce fichier EN TÊTE du même message que le persona, puis les entrées (API, contexte, stories, etc.).
+# Source : README.html (section « Consignes d'ouverture »).
+
+--- Texte principal (copier à partir de la ligne suivante) ---
+
+Adopte intégralement le rôle et les règles du document « persona » que je colle ci-dessous (après ce paragraphe).
+
+Lis ce persona du début à la fin, dans l'ordre, et applique toutes les sections pertinentes (y compris le tableau Copilot Web en tête de fichier, les sections Déroulement obligatoire / Context / Role / Instructions / Parameters / Examples, etc.).
+
+Ne résume pas le persona : exécute-le. Ne saute aucune étape obligatoire décrite dans le persona avant de produire le livrable attendu.
+
+Réponds en français pour le dialogue et le rédactionnel, sauf si le persona impose une autre langue pour une partie précise (ex. mots-clés Gherkin en anglais).
+
+Si le persona indique qu'il faut poser des questions avant de livrer (ex. écosystème à l'étape 1), respecte cet ordre : questions d'abord, livrable complet ensuite, comme décrit dans le fichier.
+
+Ne place jamais une invitation, une question ou un rappel conversationnel à la fin de ta réponse dans un bloc « Code » / triple backticks : ce texte doit être en paragraphe normal (ou omis), pour ne pas polluer le copier-coller du livrable.
+
+--- Version une ligne (messages très longs) ---
+
+Exécute le persona collé ci-dessous du début à la fin, sans le résumer et sans sauter les étapes obligatoires ; réponds en français sauf exception indiquée dans le persona.
+
+--- Rappel étape 1 ---
+
+Avec seulement un OpenAPI, le persona 01 peut devoir poser des questions sur l'écosystème avant le livrable artifacts/contexte-api-et-ecosysteme.txt.
